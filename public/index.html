@@ -4,40 +4,42 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Мафия — пульт ведущего</title>
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#06141c">
 <style>
 :root{
-  --bg:#14110f; --panel:#1d1916; --panel2:#26211d; --line:#3a322b;
-  --text:#ece4da; --muted:#9c8f82; --red:#c8423b; --red2:#8e2a25;
-  --gold:#d6a74a; --blue:#4f8fd1; --green:#5aa86a; --violet:#a070c8; --orange:#d9853b;
-  --r:10px;
+  --bg:#06141c; --panel:rgba(255,255,255,.07); --panel2:rgba(255,255,255,.08); --line:rgba(255,255,255,.14);
+  --text:#e8f6f7; --muted:#9bbcc4; --red:#e5575a; --red2:#a83a3d;
+  --accent:#2ec4c0; --accent2:#3b8fd9;
+  --gold:#f0c35a; --blue:#5aa9f0; --green:#5ccf9a; --violet:#a98af0; --orange:#f2a052;
+  --r:18px; --blur:saturate(160%) blur(22px);
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;min-height:100%;background:radial-gradient(1200px 700px at 10% -10%,#0f5a66 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#123f7a 0%,transparent 55%),radial-gradient(800px 600px at 50% 110%,#0b4d4a 0%,transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 12px}
-button:hover{border-color:#5a4d42}
+button{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.09);border-radius:12px;padding:7px 13px;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);transition:background .15s,border-color .15s}
+button:hover{border-color:rgba(46,196,192,.6);background:rgba(255,255,255,.14)}
 button:active{transform:translateY(1px)}
-button.primary{background:var(--red);border-color:var(--red);color:#fff}
-button.primary:hover{background:#d64e46}
+button.primary{background:linear-gradient(180deg,rgba(46,196,192,.85),rgba(32,150,170,.85));border-color:rgba(120,230,225,.6);color:#032027;font-weight:600}
+button.primary:hover{background:linear-gradient(180deg,#3fd6d1,#26a9b8)}
 button.ghost{background:transparent}
 button.small{padding:3px 8px;font-size:13px}
-input,select,textarea{background:#110e0c;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
-header{position:sticky;top:0;z-index:20;background:rgba(20,17,15,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+input,select,textarea{background:rgba(0,20,30,.35);border:1px solid var(--line);border-radius:10px;padding:6px 9px}
+select option{background:#0c2430}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+header{position:sticky;top:0;z-index:20;background:rgba(8,30,40,.45);border-bottom:1px solid var(--line);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;max-width:1300px;margin:0 auto}
 .logo{font-weight:700;letter-spacing:.5px;font-size:18px;margin-right:6px}
-.logo span{color:var(--red)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent;padding:7px 14px}
-.seg button.on{background:var(--red);color:#fff}
+.logo span{color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.06);padding:2px}
+.seg button{border:0;border-radius:11px;background:transparent;padding:6px 14px;backdrop-filter:none}
+.seg button.on{background:rgba(46,196,192,.85);color:#032027;font-weight:600}
 .spacer{flex:1}
 .phase{display:flex;align-items:center;gap:6px;font-weight:600}
 .phase .pill{padding:5px 11px;border-radius:20px;background:var(--panel2);border:1px solid var(--line)}
-.phase .pill.night{background:#1e2440;border-color:#34406d}
+.phase .pill.night{background:rgba(40,60,140,.45);border-color:rgba(120,150,255,.35)}
 main{max-width:1300px;margin:0 auto;padding:14px 16px 60px;display:grid;grid-template-columns:1fr 340px;gap:16px}
 @media (max-width:980px){main{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:0 8px 30px rgba(0,10,20,.35),inset 0 1px 0 rgba(255,255,255,.08)}
 .card h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px}
 .card h2 .act{margin-left:auto;display:flex;gap:6px;text-transform:none;letter-spacing:0}
 .side{display:flex;flex-direction:column;gap:16px}
@@ -45,27 +47,27 @@ main{max-width:1300px;margin:0 auto;padding:14px 16px 60px;display:grid;grid-tem
 
 /* players */
 .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
-.p{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;position:relative}
+.p{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:14px;padding:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);display:flex;flex-direction:column;gap:8px;position:relative}
 .p.dead{opacity:.5}
 .p.dead .pname{text-decoration:line-through}
 .p .top{display:flex;align-items:center;gap:8px}
-.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#110e0c;border:1px solid var(--line);flex:none}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:rgba(255,255,255,.1);border:1px solid var(--line);flex:none}
 .pname{flex:1;min-width:0;background:transparent;border:1px solid transparent;padding:4px 6px;font-weight:600}
 .pname:hover{border-color:var(--line)}
 .role-sel{width:100%}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .fouls{display:flex;gap:4px;align-items:center}
-.dot{width:16px;height:16px;border-radius:50%;border:1px solid #6a5b4e;background:transparent}
+.dot{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:transparent}
 .dot.on{background:var(--orange);border-color:var(--orange)}
 .dot.on.max{background:var(--red);border-color:var(--red)}
-.foulbtn{background:#3a2418;border-color:#6b3a20}
+.foulbtn{background:rgba(242,160,82,.16);border-color:rgba(242,160,82,.45)}
 .foulbtn:hover{border-color:var(--orange)}
-.status{font-size:12px;padding:2px 8px;border-radius:12px;background:#110e0c;border:1px solid var(--line);color:var(--muted)}
-.status.warn{color:var(--orange);border-color:#6b3a20}
+.status{font-size:12px;padding:2px 8px;border-radius:12px;background:rgba(0,0,0,.2);border:1px solid var(--line);color:var(--muted)}
+.status.warn{color:var(--orange);border-color:rgba(242,160,82,.5)}
 .status.out{color:var(--red);border-color:var(--red2)}
 .note{width:100%;resize:vertical;min-height:30px;font-size:13px}
-.menu{position:absolute;z-index:30;top:100%;right:6px;margin-top:-6px;background:#0f0c0a;border:1px solid var(--line);border-radius:9px;padding:5px;display:flex;flex-direction:column;min-width:210px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
-.menu button{border:0;background:transparent;text-align:left;padding:8px 10px}
+.menu{position:absolute;z-index:30;top:100%;right:6px;margin-top:-6px;background:rgba(10,35,48,.75);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:14px;padding:5px;display:flex;flex-direction:column;min-width:210px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.menu button{border:0;background:transparent;text-align:left;padding:8px 10px;backdrop-filter:none}
 .menu button:hover{background:var(--panel2)}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 
@@ -90,23 +92,23 @@ body.hide .note{filter:blur(5px)}
 
 /* stats & timer */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
 .stat b{display:block;font-size:22px}
 .stat small{color:var(--muted)}
 .verdict{margin-top:10px;padding:9px;border-radius:8px;text-align:center;font-weight:600;display:none}
 .verdict.show{display:block}
-.verdict.m{background:#3a1715;border:1px solid var(--red2);color:#ff9d95}
-.verdict.c{background:#16301c;border:1px solid #2f6b3a;color:#9fe0ab}
+.verdict.m{background:rgba(229,87,90,.18);border:1px solid var(--red2);color:#ffb3b4}
+.verdict.c{background:rgba(46,196,192,.18);border:1px solid rgba(46,196,192,.5);color:#a8f0ec}
 .timer{font-size:54px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:2px;margin:4px 0 8px}
 .timer.low{color:var(--red)}
 .tbtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .log{max-height:280px;overflow:auto;font-size:13px;display:flex;flex-direction:column-reverse;gap:3px}
-.log div{padding:3px 0;border-bottom:1px solid #2a241f}
+.log div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.06)}
 .log time{color:var(--muted);margin-right:6px;font-variant-numeric:tabular-nums}
 .help{font-size:13px;color:var(--muted)}
 .help li{margin:3px 0}
 .rtag{font-size:12px;font-weight:600}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f0c0a;border:1px solid var(--gold);padding:10px 16px;border-radius:9px;z-index:50;opacity:0;transition:.25s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(10,35,48,.8);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--accent);padding:10px 16px;border-radius:14px;z-index:50;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1}
 </style>
 </head>
