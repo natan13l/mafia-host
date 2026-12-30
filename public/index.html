@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Мафия — пульт ведущего</title>
+<meta name="theme-color" content="#14110f">
+<style>
+:root{
+  --bg:#14110f; --panel:#1d1916; --panel2:#26211d; --line:#3a322b;
+  --text:#ece4da; --muted:#9c8f82; --red:#c8423b; --red2:#8e2a25;
+  --gold:#d6a74a; --blue:#4f8fd1; --green:#5aa86a; --violet:#a070c8; --orange:#d9853b;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 12px}
+button:hover{border-color:#5a4d42}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--red);border-color:var(--red);color:#fff}
+button.primary:hover{background:#d64e46}
+button.ghost{background:transparent}
+button.small{padding:3px 8px;font-size:13px}
+input,select,textarea{background:#110e0c;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold)}
+header{position:sticky;top:0;z-index:20;background:rgba(20,17,15,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;max-width:1300px;margin:0 auto}
+.logo{font-weight:700;letter-spacing:.5px;font-size:18px;margin-right:6px}
+.logo span{color:var(--red)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:7px 14px}
+.seg button.on{background:var(--red);color:#fff}
+.spacer{flex:1}
+.phase{display:flex;align-items:center;gap:6px;font-weight:600}
+.phase .pill{padding:5px 11px;border-radius:20px;background:var(--panel2);border:1px solid var(--line)}
+.phase .pill.night{background:#1e2440;border-color:#34406d}
+main{max-width:1300px;margin:0 auto;padding:14px 16px 60px;display:grid;grid-template-columns:1fr 340px;gap:16px}
+@media (max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card h2{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px}
+.card h2 .act{margin-left:auto;display:flex;gap:6px;text-transform:none;letter-spacing:0}
+.side{display:flex;flex-direction:column;gap:16px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+
+/* players */
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.p{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px;position:relative}
+.p.dead{opacity:.5}
+.p.dead .pname{text-decoration:line-through}
+.p .top{display:flex;align-items:center;gap:8px}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#110e0c;border:1px solid var(--line);flex:none}
+.pname{flex:1;min-width:0;background:transparent;border:1px solid transparent;padding:4px 6px;font-weight:600}
+.pname:hover{border-color:var(--line)}
+.role-sel{width:100%}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fouls{display:flex;gap:4px;align-items:center}
+.dot{width:16px;height:16px;border-radius:50%;border:1px solid #6a5b4e;background:transparent}
+.dot.on{background:var(--orange);border-color:var(--orange)}
+.dot.on.max{background:var(--red);border-color:var(--red)}
+.foulbtn{background:#3a2418;border-color:#6b3a20}
+.foulbtn:hover{border-color:var(--orange)}
+.status{font-size:12px;padding:2px 8px;border-radius:12px;background:#110e0c;border:1px solid var(--line);color:var(--muted)}
+.status.warn{color:var(--orange);border-color:#6b3a20}
+.status.out{color:var(--red);border-color:var(--red2)}
+.note{width:100%;resize:vertical;min-height:30px;font-size:13px}
+.menu{position:absolute;z-index:30;top:100%;right:6px;margin-top:-6px;background:#0f0c0a;border:1px solid var(--line);border-radius:9px;padding:5px;display:flex;flex-direction:column;min-width:210px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.menu button{border:0;background:transparent;text-align:left;padding:8px 10px}
+.menu button:hover{background:var(--panel2)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+
+/* hide roles */
+body.hide .role-sel,body.hide .rtag{filter:blur(7px);pointer-events:none}
+body.hide .p{border-left-color:var(--line)!important}
+body.hide .note{filter:blur(5px)}
+
+/* roles pool */
+.rl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.rl:last-child{border-bottom:0}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.rl .nm{flex:1}
+.rl .cnt{display:flex;align-items:center;gap:4px}
+.rl .cnt b{min-width:22px;text-align:center}
+.rl .have{font-size:12px;color:var(--muted);min-width:44px;text-align:right}
+.rl .have.bad{color:var(--orange)}
+.sum{margin-top:8px;font-size:13px;color:var(--muted)}
+.sum b{color:var(--text)}
+.sum .bad{color:var(--orange)}
+.addrole{display:grid;grid-template-columns:1fr 100px auto;gap:6px;margin-top:10px}
+
+/* stats & timer */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat small{color:var(--muted)}
+.verdict{margin-top:10px;padding:9px;border-radius:8px;text-align:center;font-weight:600;display:none}
+.verdict.show{display:block}
+.verdict.m{background:#3a1715;border:1px solid var(--red2);color:#ff9d95}
+.verdict.c{background:#16301c;border:1px solid #2f6b3a;color:#9fe0ab}
+.timer{font-size:54px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:2px;margin:4px 0 8px}
+.timer.low{color:var(--red)}
+.tbtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.log{max-height:280px;overflow:auto;font-size:13px;display:flex;flex-direction:column-reverse;gap:3px}
+.log div{padding:3px 0;border-bottom:1px solid #2a241f}
+.log time{color:var(--muted);margin-right:6px;font-variant-numeric:tabular-nums}
+.help{font-size:13px;color:var(--muted)}
+.help li{margin:3px 0}
+.rtag{font-size:12px;font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f0c0a;border:1px solid var(--gold);padding:10px 16px;border-radius:9px;z-index:50;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">МАФИЯ<span>·</span>пульт</div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="classic">Классическая</button>
+      <button data-mode="role">Ролевая</button>
+    </div>
+    <div class="phase">
+      <button class="small ghost" id="phasePrev" title="Назад">◀</button>
+      <span class="pill" id="phasePill">День 1</span>
+      <button class="small ghost" id="phaseNext" title="Следующая фаза">▶</button>
+    </div>
+    <div class="spacer"></div>
+    <button id="hideBtn" title="Скрыть роли от игроков">🙈 Скрыть роли</button>
+    <button id="newGame" class="primary">Новая игра</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Игроки <span class="act" id="playerCount"></span></h2>
+    <div class="tools">
+      <button id="dealBtn">🎲 Раздать роли случайно</button>
+      <button id="clearRoles">Сбросить роли</button>
+      <button id="resetFouls">Обнулить фолы</button>
+      <span class="spacer"></span>
+      <button id="addPlayer" class="role-only">+ Игрок</button>
+    </div>
+    <div class="players" id="players"></div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Расклад</h2>
+      <div class="stats">
+        <div class="stat"><b id="sAlive">0</b><small>в игре</small></div>
+        <div class="stat"><b id="sMaf" style="color:var(--red)">0</b><small>мафия</small></div>
+        <div class="stat"><b id="sCiv" style="color:var(--blue)">0</b><small>город</small></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </section>
+
+    <section class="card">
+      <h2>Таймер речи</h2>
+      <div class="timer" id="timer">1:00</div>
+      <div class="tbtns">
+        <button data-t="60">60 с</button>
+        <button data-t="30">30 с</button>
+        <button data-t="20">20 с</button>
+        <button id="tStart" class="primary">Старт</button>
+        <button id="tReset">Сброс</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Роли в игре <span class="act"><button class="small" id="fitBtn" title="Подогнать число ролей под число игроков мирными">Подогнать</button></span></h2>
+      <div id="roles"></div>
+      <div class="sum" id="roleSum"></div>
+      <div class="addrole role-only">
+        <input id="newRoleName" placeholder="Новая роль, напр. «Бомж»">
+        <select id="newRoleTeam">
+          <option value="civ">Город</option>
+          <option value="maf">Мафия</option>
+          <option value="neu">Сам за себя</option>
+        </select>
+        <button id="addRole">+</button>
+      </div>
+      <p class="help classic-only" style="margin:10px 0 0">Классика: 10 игроков — 6 мирных, 2 мафии, дон, шериф. Состав фиксированный.</p>
+    </section>
+
+    <section class="card">
+      <h2>Журнал <span class="act"><button class="small" id="clearLog">Очистить</button></span></h2>
+      <div class="log" id="log"></div>
+    </section>
+
+    <section class="card">
+      <h2>Фолы — шпаргалка</h2>
+      <ul class="help" style="padding-left:18px;margin:0">
+        <li>Фол — кнопка <b>+ фол</b> у игрока, причина выбирается из списка.</li>
+        <li><b>3 фола</b> — игрок пропускает ближайшую речь (классика).</li>
+        <li><b>4 фола</b> — удаление из игры, отмечается автоматически.</li>
+        <li>Мат и оскорбления часто карают сразу удалением: кнопка «Удалить» в меню игрока.</li>
+        <li>Клик по кружку фола снимает его, если поставили по ошибке.</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+const TEAMS = { civ:{name:'Город',color:'var(--blue)'}, maf:{name:'Мафия',color:'var(--red)'}, neu:{name:'Сам за себя',color:'var(--violet)'} };
+const ROLE_COLORS = { civ:'#4f8fd1', sheriff:'#d6a74a', maf:'#c8423b', don:'#7d1d18', doctor:'#5aa86a', maniac:'#a070c8', lover:'#d76aa0', journalist:'#45b5b0', bodyguard:'#8aa05a', werewolf:'#b07a46' };
+const CLASSIC_ROLES = [
+  {id:'civ', name:'Мирный житель', team:'civ', count:6, fixed:true},
+  {id:'sheriff', name:'Шериф', team:'civ', count:1, fixed:true},
+  {id:'maf', name:'Мафия', team:'maf', count:2, fixed:true},
+  {id:'don', name:'Дон', team:'maf', count:1, fixed:true},
+];
+const ROLE_DEFAULT = [
+  {id:'civ', name:'Мирный житель', team:'civ', count:5, fixed:true},
+  {id:'sheriff', name:'Шериф', team:'civ', count:1, fixed:true},
+  {id:'doctor', name:'Доктор', team:'civ', count:1},
+  {id:'lover', name:'Любовница', team:'civ', count:1},
+  {id:'maf', name:'Мафия', team:'maf', count:2, fixed:true},
+  {id:'don', name:'Дон', team:'maf', count:1, fixed:true},
+  {id:'maniac', name:'Маньяк', team:'neu', count:1},
+];
+const ROLE_EXTRA = [
+  {id:'journalist', name:'Журналист', team:'civ'},
+  {id:'bodyguard', name:'Телохранитель', team:'civ'},
+  {id:'werewolf', name:'Оборотень', team:'maf'},
+];
+const FOUL_REASONS = ['Речь не в свою минуту','Мат / оскорбление','Жесты, подсказки','Перебивает','Другое'];
+const STATUS = { alive:'В игре', killed:'Убит ночью', voted:'Заголосован', removed:'Удалён' };
+const KEY = 'mafia-host-v1';
+
+const blankPlayers = n => Array.from({length:n},(_,i)=>({name:'Игрок '+(i+1), role:'', fouls:0, status:'alive', note:''}));
+const fresh = mode => ({
+  mode,
+  players: blankPlayers(10),
+  roles: structuredClone(mode==='classic'?CLASSIC_ROLES:ROLE_DEFAULT),
+  phase: 0, log: []
+});
+
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+if(!S || !S.classic) S = { current:'classic', classic:fresh('classic'), role:fresh('role'), hide:false };
+const G = () => S[S.current];
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const roleById = id => G().roles.find(r=>r.id===id) || ROLE_EXTRA.find(r=>r.id===id);
+const colorOf = id => ROLE_COLORS[id] || (roleById(id) ? {civ:'#6f8fae',maf:'#a8443e',neu:'#8b6aa8'}[roleById(id).team] : 'var(--line)');
+const phaseName = p => (p%2===0?'День ':'Ночь ') + (Math.floor(p/2)+1);
+
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),1800); }
+function log(t){ const g=G(); const d=new Date(); g.log.push({t:d.toTimeString().slice(0,5), p:phaseName(g.phase), m:t}); if(g.log.length>300) g.log.shift(); }
+
+/* ---------- render ---------- */
+function render(){
+  const g=G();
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.mode===S.current));
+  document.querySelectorAll('.role-only').forEach(e=>e.style.display = S.current==='role'?'':'none');
+  document.querySelectorAll('.classic-only').forEach(e=>e.style.display = S.current==='classic'?'':'none');
+  document.body.classList.toggle('hide', S.hide);
+  $('#hideBtn').textContent = S.hide ? '👁 Показать роли' : '🙈 Скрыть роли';
+  const pill=$('#phasePill'); pill.textContent=phaseName(g.phase); pill.classList.toggle('night', g.phase%2===1);
+  renderPlayers(); renderRoles(); renderStats(); renderLog(); save();
+}
+
+function renderPlayers(){
+  const g=G(), box=$('#players');
+  $('#playerCount').textContent = g.players.length + ' за столом';
+  box.innerHTML = g.players.map((p,i)=>{
+    const opts = ['<option value="">— роль не указана —</option>'].concat(
+      g.roles.map(r=>`<option value="${r.id}" ${p.role===r.id?'selected':''}>${esc(r.name)}</option>`)).join('');
+    const dots = [0,1,2,3].map(k=>`<span class="dot ${k<p.fouls?'on':''} ${p.fouls>=4?'max':''}" data-unfoul="${i}" title="Снять фол"></span>`).join('');
+    let st = STATUS[p.status], cls = p.status==='alive'?'':'out';
+    if(p.status==='alive' && p.fouls===3){ st='Пропускает речь'; cls='warn'; }
+    const r = roleById(p.role);
+    return `<div class="p ${p.status!=='alive'?'dead':''}" style="border-left-color:${p.role?colorOf(p.role):'var(--line)'}">
+      <div class="top">
+        <span class="num">${i+1}</span>
+        <input class="pname" value="${esc(p.name)}" data-name="${i}">
+        <button class="small ghost" data-menu="${i}" title="Действия">⋯</button>
+      </div>
+      <select class="role-sel" data-role="${i}">${opts}</select>
+      <div class="row">
+        <div class="fouls">${dots}</div>
+        <button class="small foulbtn" data-foul="${i}">+ фол</button>
+        <span class="spacer" style="flex:1"></span>
+        ${r?`<span class="rtag" style="color:${TEAMS[r.team].color}">${TEAMS[r.team].name}</span>`:''}
+        <span class="status ${cls}">${st}</span>
+      </div>
+      <textarea class="note" rows="1" placeholder="Заметка: проверки, подозрения…" data-note="${i}">${esc(p.note)}</textarea>
+    </div>`;
+  }).join('');
+}
+
+function renderRoles(){
+  const g=G(), box=$('#roles'), classic=S.current==='classic';
+  const used = {}; g.players.forEach(p=>{ if(p.role) used[p.role]=(used[p.role]||0)+1; });
+  box.innerHTML = g.roles.map((r,i)=>{
+    const have=used[r.id]||0;
+    return `<div class="rl">
+      <span class="sw" style="background:${colorOf(r.id)}"></span>
+      <span class="nm">${esc(r.name)} <small style="color:var(--muted)">· ${TEAMS[r.team].name}</small></span>
+      <span class="have ${have!==r.count?'bad':''}" title="Назначено / нужно">${have}/${r.count}</span>
+      ${classic?'':`<span class="cnt"><button class="small" data-rminus="${i}">−</button><b>${r.count}</b><button class="small" data-rplus="${i}">+</button></span>
+      ${r.fixed?'<span style="width:30px"></span>':`<button class="small ghost" data-rdel="${i}" title="Убрать роль">✕</button>`}`}
+    </div>`;
+  }).join('');
+  if(!classic){
+    const missing = ROLE_EXTRA.filter(x=>!g.roles.some(r=>r.id===x.id));
+    if(missing.length) box.innerHTML += `<div class="row" style="margin-top:8px">${missing.map(x=>`<button class="small" data-radd="${x.id}">+ ${x.name}</button>`).join('')}</div>`;
+  }
+  const total = g.roles.reduce((a,r)=>a+r.count,0), n=g.players.length;
+  const maf = g.roles.filter(r=>r.team==='maf').reduce((a,r)=>a+r.count,0);
+  $('#roleSum').innerHTML = `Ролей: <b>${total}</b>, игроков: <b>${n}</b>, мафии: <b>${maf}</b>` +
+    (total!==n?` · <span class="bad">${total>n?'ролей больше, чем игроков':'не хватает ролей'}</span>`:'');
+  $('#fitBtn').style.display = classic?'none':'';
+}
+
+function renderStats(){
+  const g=G(), alive=g.players.filter(p=>p.status==='alive');
+  const team = p=>{ const r=roleById(p.role); return r?r.team:null; };
+  const m=alive.filter(p=>team(p)==='maf').length, n=alive.filter(p=>team(p)==='neu').length, c=alive.length-m-n;
+  $('#sAlive').textContent=alive.length; $('#sMaf').textContent=m; $('#sCiv').textContent=c+(n?` +${n}`:'');
+  const v=$('#verdict'); v.className='verdict';
+  const assigned = g.players.every(p=>p.role);
+  if(!assigned){ return; }
+  if(m===0 && n===0){ v.textContent='Победа города 🏙'; v.className='verdict show c'; }
+  else if(m>0 && m>=c+n){ v.textContent='Победа мафии 🕴 (мафии не меньше, чем остальных)'; v.className='verdict show m'; }
+  else if(m===0 && n>0 && alive.length<=2){ v.textContent='Победа одиночки (маньяк и т.п.)'; v.className='verdict show m'; }
+}
+
+function renderLog(){
+  $('#log').innerHTML = G().log.slice().reverse().map(e=>`<div><time>${e.t}</time><b>${esc(e.p)}:</b> ${esc(e.m)}</div>`).join('') || '<div class="help">Здесь появятся фолы, убийства и голосования.</div>';
+}
+
+/* ---------- actions ---------- */
+function addFoul(i, reason){
+  const p=G().players[i]; if(p.fouls>=4) return;
+  p.fouls++; log(`№${i+1} ${p.name} — фол ${p.fouls} (${reason})`);
+  if(p.fouls===3) toast(`№${i+1}: 3 фола — пропускает речь`);
+  if(p.fouls>=4){ p.status='removed'; log(`№${i+1} ${p.name} удалён за 4 фола`); toast(`№${i+1} удалён за 4 фола`); }
+  render();
+}
+function setStatus(i, st){
+  const p=G().players[i]; p.status=st;
+  log(st==='alive' ? `№${i+1} ${p.name} возвращён в игру` : `№${i+1} ${p.name} — ${STATUS[st].toLowerCase()}`);
+  render();
+}
+let menuEl=null;
+function closeMenu(){ if(menuEl){ menuEl.remove(); menuEl=null; } }
+function openMenu(i, anchor, kind){
+  closeMenu();
+  const m=document.createElement('div'); m.className='menu';
+  if(kind==='foul'){
+    m.innerHTML = FOUL_REASONS.map(r=>`<button data-fr="${esc(r)}">${r}</button>`).join('');
+    m.onclick=e=>{ const b=e.target.closest('[data-fr]'); if(b){ closeMenu(); addFoul(i,b.dataset.fr); } };
+  } else {
+    const p=G().players[i];
+    m.innerHTML = `<button data-st="killed">🔪 Убит ночью</button><button data-st="voted">✋ Заголосован днём</button><button data-st="removed">⛔ Удалить (мат, грубое нарушение)</button><button data-st="alive">↩ Вернуть в игру</button><hr>`+
+      (S.current==='role'&&G().players.length>3?`<button data-del>🗑 Убрать место за столом</button>`:'') +
+      `<button data-cl>Сбросить фолы игрока</button>`;
+    m.onclick=e=>{
+      const b=e.target.closest('button'); if(!b) return; closeMenu();
+      if(b.dataset.st){ setStatus(i,b.dataset.st); }
+      else if('del' in b.dataset){ G().players.splice(i,1); log(`Место №${i+1} убрано`); render(); }
+      else if('cl' in b.dataset){ p.fouls=0; if(p.status==='removed') p.status='alive'; render(); }
+    };
+  }
+  anchor.closest('.p').appendChild(m); menuEl=m;
+}
+
+function deal(){
+  const g=G(), pool=[];
+  g.roles.forEach(r=>{ for(let k=0;k<r.count;k++) pool.push(r.id); });
+  if(pool.length!==g.players.length){ toast('Число ролей не равно числу игроков'); return; }
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+  g.players.forEach((p,i)=>p.role=pool[i]); log('Роли розданы случайно'); render(); toast('Роли розданы');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e=>{
+  const t=e.target;
+  if(menuEl && !menuEl.contains(t) && !t.closest('[data-menu],[data-foul]')) closeMenu();
+  const d=t.dataset;
+  if(d.mode){ S.current=d.mode; render(); return; }
+  if(d.foul!==undefined){ openMenu(+d.foul,t,'foul'); return; }
+  if(d.menu!==undefined){ openMenu(+d.menu,t,'menu'); return; }
+  if(d.unfoul!==undefined){ const p=G().players[+d.unfoul]; if(p.fouls>0){ p.fouls--; if(p.status==='removed'&&p.fouls<4) p.status='alive'; log(`№${+d.unfoul+1} ${p.name} — фол снят (${p.fouls})`); render(); } return; }
+  const g=G();
+  if(d.rplus!==undefined){ g.roles[+d.rplus].count++; render(); return; }
+  if(d.rminus!==undefined){ const r=g.roles[+d.rminus]; if(r.count>0) r.count--; render(); return; }
+  if(d.rdel!==undefined){ const r=g.roles.splice(+d.rdel,1)[0]; g.players.forEach(p=>{ if(p.role===r.id) p.role=''; }); render(); return; }
+  if(d.radd){ const x=ROLE_EXTRA.find(r=>r.id===d.radd); g.roles.push({...x,count:1}); render(); return; }
+});
+document.addEventListener('change', e=>{
+  const d=e.target.dataset;
+  if(d.role!==undefined){ G().players[+d.role].role=e.target.value; render(); }
+});
+document.addEventListener('input', e=>{
+  const d=e.target.dataset;
+  if(d.name!==undefined){ G().players[+d.name].name=e.target.value; save(); }
+  if(d.note!==undefined){ G().players[+d.note].note=e.target.value; save(); }
+});
+$('#hideBtn').onclick=()=>{ S.hide=!S.hide; render(); };
+$('#phaseNext').onclick=()=>{ G().phase++; log('Начало: '+phaseName(G().phase)); render(); };
+$('#phasePrev').onclick=()=>{ if(G().phase>0){ G().phase--; render(); } };
+$('#dealBtn').onclick=deal;
+$('#clearRoles').onclick=()=>{ if(confirm('Сбросить все роли у игроков?')){ G().players.forEach(p=>p.role=''); render(); } };
+$('#resetFouls').onclick=()=>{ G().players.forEach(p=>{ p.fouls=0; if(p.status==='removed') p.status='alive'; }); log('Фолы обнулены'); render(); };
+$('#addPlayer').onclick=()=>{ const g=G(); g.players.push({name:'Игрок '+(g.players.length+1),role:'',fouls:0,status:'alive',note:''}); render(); };
+$('#fitBtn').onclick=()=>{ const g=G(), civ=g.roles.find(r=>r.id==='civ'); const diff=g.players.length-g.roles.reduce((a,r)=>a+r.count,0); civ.count=Math.max(0,civ.count+diff); render(); toast(diff?'Мирные подогнаны':'Уже совпадает'); };
+$('#addRole').onclick=()=>{
+  const name=$('#newRoleName').value.trim(); if(!name) return;
+  G().roles.push({id:'c'+Date.now(), name, team:$('#newRoleTeam').value, count:1});
+  $('#newRoleName').value=''; render();
+};
+$('#newRoleName').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#addRole').click(); });
+$('#clearLog').onclick=()=>{ G().log=[]; render(); };
+$('#newGame').onclick=()=>{
+  if(!confirm('Начать новую игру? Имена игроков сохранятся, роли, фолы и журнал сбросятся.')) return;
+  const g=G(), names=g.players.map(p=>p.name), roles=g.roles;
+  const n=fresh(S.current); if(S.current==='role'){ n.roles=roles; n.players=blankPlayers(names.length); }
+  n.players.forEach((p,i)=>{ if(names[i]) p.name=names[i]; });
+  S[S.current]=n; stopTimer(); render(); toast('Новая игра');
+};
+
+/* ---------- timer ---------- */
+let tLeft=60, tSet=60, tInt=null, actx=null;
+function beep(f=880,d=.15){ try{ actx=actx||new AudioContext(); const o=actx.createOscillator(), g=actx.createGain(); o.frequency.value=f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.2,actx.currentTime); g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d); o.start(); o.stop(actx.currentTime+d);}catch(e){} }
+function drawT(){ const el=$('#timer'); el.textContent=Math.floor(tLeft/60)+':'+String(tLeft%60).padStart(2,'0'); el.classList.toggle('low', tLeft<=10); $('#tStart').textContent=tInt?'Пауза':'Старт'; }
+function stopTimer(){ clearInterval(tInt); tInt=null; drawT(); }
+$('#tStart').onclick=()=>{
+  if(tInt){ stopTimer(); return; }
+  if(tLeft<=0) tLeft=tSet;
+  tInt=setInterval(()=>{ tLeft--; if(tLeft===10) beep(660); if(tLeft<=0){ tLeft=0; beep(440,.6); stopTimer(); } drawT(); },1000); drawT();
+};
+$('#tReset').onclick=()=>{ stopTimer(); tLeft=tSet; drawT(); };
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ stopTimer(); tSet=tLeft=+b.dataset.t; drawT(); });
+document.addEventListener('keydown',e=>{ if(e.code==='Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){ e.preventDefault(); $('#tStart').click(); } });
+
+drawT(); render();
+})();
+</script>
+</body>
+</html>
