@@ -108,11 +108,49 @@ body.hide .note{filter:blur(5px)}
 .help{font-size:13px;color:var(--muted)}
 .help li{margin:3px 0}
 .rtag{font-size:12px;font-weight:600}
+#gate{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:20px;background:radial-gradient(1200px 700px at 10% -10%,#0f5a66 0%,transparent 60%),radial-gradient(900px 600px at 100% 10%,#123f7a 0%,transparent 55%),var(--bg);overflow:auto}
+#gate.show{display:flex}
+.gbox{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px}
+.gbox h1{margin:0 0 4px;text-align:center;font-size:30px;letter-spacing:1px}
+.gbox h1 span{color:var(--accent)}
+.gbox .sub{text-align:center;color:var(--muted);margin:0 0 6px}
+.gbox .card{display:flex;flex-direction:column;gap:10px}
+.gbox label{font-size:13px;color:var(--muted)}
+.gbox input{width:100%;font-size:18px;padding:10px 12px;letter-spacing:2px}
+.gbox .big{padding:12px;font-size:16px}
+.gbox .seg{align-self:stretch;display:flex}
+.gbox .seg button{flex:1}
+.gerr{color:#ffb3b4;font-size:14px;min-height:18px;text-align:center}
+.chip{font-size:13px;padding:5px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-variant-numeric:tabular-nums;letter-spacing:1px}
+.sync{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:6px}
+.sync.ok{background:var(--green)}.sync.err{background:var(--red)}.sync.wait{background:var(--gold)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:rgba(10,35,48,.8);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--accent);padding:10px 16px;border-radius:14px;z-index:50;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1}
 </style>
 </head>
 <body>
+<div id="gate">
+  <div class="gbox">
+    <div><h1>МАФИЯ<span>·</span>пульт</h1><p class="sub">Пульт ведущего: роли, фолы, таймер</p></div>
+    <section class="card" id="gNew">
+      <h2>Новая игра</h2>
+      <div class="seg" id="gMode"><button data-gm="classic" class="on">Классическая</button><button data-gm="role">Ролевая</button></div>
+      <label for="gPin">Придумай PIN из 4 цифр — по нему игру можно открыть с другого устройства</label>
+      <input id="gPin" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="off">
+      <button class="primary big" id="gCreate">Создать игру</button>
+    </section>
+    <section class="card" id="gJoin">
+      <h2>Подключиться к игре</h2>
+      <label for="gId">Код игры</label>
+      <input id="gId" maxlength="6" placeholder="Напр. K7QX2M" autocomplete="off" style="text-transform:uppercase">
+      <label for="gJPin">PIN</label>
+      <input id="gJPin" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="off">
+      <button class="big" id="gConnect">Подключиться</button>
+    </section>
+    <button class="ghost" id="gResume" style="display:none"></button>
+    <div class="gerr" id="gErr"></div>
+  </div>
+</div>
 <header>
   <div class="bar">
     <div class="logo">МАФИЯ<span>·</span>пульт</div>
@@ -126,8 +164,11 @@ body.hide .note{filter:blur(5px)}
       <button class="small ghost" id="phaseNext" title="Следующая фаза">▶</button>
     </div>
     <div class="spacer"></div>
+    <span class="chip" id="gameChip" title="Код игры"><span class="sync" id="syncDot"></span><span id="gameCode"></span></span>
+    <button id="shareBtn" title="Скопировать ссылку на игру">🔗 Ссылка</button>
+    <button id="exitBtn" title="К выбору игры">Выйти</button>
     <button id="hideBtn" title="Скрыть роли от игроков">🙈 Скрыть роли</button>
-    <button id="newGame" class="primary">Новая игра</button>
+    <button id="newGame" class="primary" title="Сбросить партию в этой же игре">Новая партия</button>
   </div>
 </header>
 
@@ -228,7 +269,6 @@ const ROLE_EXTRA = [
 ];
 const FOUL_REASONS = ['Речь не в свою минуту','Мат / оскорбление','Жесты, подсказки','Перебивает','Другое'];
 const STATUS = { alive:'В игре', killed:'Убит ночью', voted:'Заголосован', removed:'Удалён' };
-const KEY = 'mafia-host-v1';
 
 const blankPlayers = n => Array.from({length:n},(_,i)=>({name:'Игрок '+(i+1), role:'', fouls:0, status:'alive', note:''}));
 const fresh = mode => ({
@@ -238,11 +278,16 @@ const fresh = mode => ({
   phase: 0, log: []
 });
 
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
-if(!S || !S.classic) S = { current:'classic', classic:fresh('classic'), role:fresh('role'), hide:false };
+let S = null, GID = null, CRED = null, VER = 0, lastJ = '';
+let HIDE = localStorage.getItem('mafia-hide')==='1';
+const newState = mode => ({ current:mode, classic:fresh('classic'), role:fresh('role') });
 const G = () => S[S.current];
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+function save(){
+  if(!S || !GID) return;
+  const j = JSON.stringify(S);
+  localStorage.setItem('mafia-state-'+GID, j);
+  if(j!==lastJ){ lastJ=j; scheduleSync(); }
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const roleById = id => G().roles.find(r=>r.id===id) || ROLE_EXTRA.find(r=>r.id===id);
@@ -254,12 +299,13 @@ function log(t){ const g=G(); const d=new Date(); g.log.push({t:d.toTimeString()
 
 /* ---------- render ---------- */
 function render(){
+  if(!S) return;
   const g=G();
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.mode===S.current));
   document.querySelectorAll('.role-only').forEach(e=>e.style.display = S.current==='role'?'':'none');
   document.querySelectorAll('.classic-only').forEach(e=>e.style.display = S.current==='classic'?'':'none');
-  document.body.classList.toggle('hide', S.hide);
-  $('#hideBtn').textContent = S.hide ? '👁 Показать роли' : '🙈 Скрыть роли';
+  document.body.classList.toggle('hide', HIDE);
+  $('#hideBtn').textContent = HIDE ? '👁 Показать роли' : '🙈 Скрыть роли';
   const pill=$('#phasePill'); pill.textContent=phaseName(g.phase); pill.classList.toggle('night', g.phase%2===1);
   renderPlayers(); renderRoles(); renderStats(); renderLog(); save();
 }
@@ -402,7 +448,7 @@ document.addEventListener('input', e=>{
   if(d.name!==undefined){ G().players[+d.name].name=e.target.value; save(); }
   if(d.note!==undefined){ G().players[+d.note].note=e.target.value; save(); }
 });
-$('#hideBtn').onclick=()=>{ S.hide=!S.hide; render(); };
+$('#hideBtn').onclick=()=>{ HIDE=!HIDE; localStorage.setItem('mafia-hide',HIDE?'1':'0'); render(); };
 $('#phaseNext').onclick=()=>{ G().phase++; log('Начало: '+phaseName(G().phase)); render(); };
 $('#phasePrev').onclick=()=>{ if(G().phase>0){ G().phase--; render(); } };
 $('#dealBtn').onclick=deal;
@@ -439,7 +485,130 @@ $('#tReset').onclick=()=>{ stopTimer(); tLeft=tSet; drawT(); };
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{ stopTimer(); tSet=tLeft=+b.dataset.t; drawT(); });
 document.addEventListener('keydown',e=>{ if(e.code==='Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){ e.preventDefault(); $('#tStart').click(); } });
 
-drawT(); render();
+/* ---------- игры, шифрование, синхронизация ---------- */
+const API = (location.protocol==='file:' || location.hostname.endsWith('github.io') || location.hostname==='localhost') ? 'https://mafia-host.bogdan-ladurenko.workers.dev' : '';
+const te=new TextEncoder(), td=new TextDecoder();
+const b64=u=>{ let s=''; for(const b of new Uint8Array(u)) s+=String.fromCharCode(b); return btoa(s); };
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function derive(id,pin){
+  const base=await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('mafia-host:'+id),iterations:200000,hash:'SHA-256'},base,512));
+  return { key:b64(bits.slice(0,32)), token:[...bits.slice(32)].map(b=>b.toString(16).padStart(2,'0')).join('') };
+}
+const aesKey=()=>crypto.subtle.importKey('raw',ub64(CRED.key),'AES-GCM',false,['encrypt','decrypt']);
+async function encrypt(obj){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(),te.encode(JSON.stringify(obj))); return b64(iv)+'.'+b64(ct); }
+async function decrypt(str){ const [iv,ct]=str.split('.'); return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(iv)},await aesKey(),ub64(ct)))); }
+const genId=()=>{ const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>A[b%A.length]).join(''); };
+const api=(path,opt={})=>fetch(API+'/api/game'+path,{...opt,headers:{'content-type':'application/json',...(CRED?{'x-auth':CRED.token}:{}),...(opt.headers||{})}});
+
+function setSync(st,t){ const d=$('#syncDot'); d.className='sync '+st; d.title=t||''; }
+let syncT=null, seq=0, pushing=false, dirty=false;
+function scheduleSync(){ seq++; dirty=true; setSync('wait','Сохраняю…'); clearTimeout(syncT); syncT=setTimeout(push,800); }
+async function push(){
+  if(!CRED||!GID) return;
+  if(pushing){ clearTimeout(syncT); syncT=setTimeout(push,500); return; }
+  pushing=true; const my=seq;
+  try{
+    const data=await encrypt(S);
+    let r=await api('/'+GID,{method:'PUT',body:JSON.stringify({data})});
+    if(r.status===404) r=await api('',{method:'POST',body:JSON.stringify({id:GID,token:CRED.token,data})});
+    if(r.ok){ VER=(await r.json()).v; if(my===seq){ dirty=false; setSync('ok','Сохранено на сервере (зашифровано)'); } }
+    else setSync('err','Сервер отклонил сохранение');
+  }catch(e){ setSync('err','Нет связи — игра сохранена только на этом устройстве'); }
+  pushing=false;
+}
+async function pull(){
+  if(!CRED||!GID||pushing||document.hidden) return;
+  if(dirty) return;
+  try{
+    const r=await api('/'+GID);
+    if(r.status===401||r.status===404){ return; }
+    if(!r.ok) return;
+    const j=await r.json();
+    if(j.v>VER && !pushing){ const st=await decrypt(j.data); VER=j.v; S=st; lastJ=JSON.stringify(S); localStorage.setItem('mafia-state-'+GID,lastJ); closeMenu(); if(!document.activeElement||!/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); setSync('ok','Синхронизировано'); }
+  }catch(e){}
+}
+setInterval(pull,4000);
+
+function enterGame(){
+  $('#gate').classList.remove('show');
+  $('#gameCode').textContent=GID;
+  localStorage.setItem('mafia-last',GID);
+  if(location.hash!=='#g='+GID) history.replaceState(null,'','#g='+GID);
+  lastJ=JSON.stringify(S); render(); setSync('ok','Сохранено');
+}
+function showGate(prefillId){
+  S=null; GID=null; CRED=null; VER=0;
+  $('#gate').classList.add('show'); $('#gErr').textContent='';
+  if(prefillId){ $('#gId').value=prefillId; $('#gJoin').style.order=-1; $('#gJPin').focus(); } else $('#gJoin').style.order='';
+  const last=localStorage.getItem('mafia-last');
+  const rb=$('#gResume');
+  if(last && localStorage.getItem('mafia-cred-'+last) && last!==prefillId){ rb.style.display=''; rb.textContent='↩ Продолжить последнюю игру '+last; rb.onclick=()=>{ location.hash='g='+last; }; }
+  else rb.style.display='none';
+}
+const pinOk=p=>/^\d{4}$/.test(p);
+let gMode='classic';
+document.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{ gMode=b.dataset.gm; document.querySelectorAll('[data-gm]').forEach(x=>x.classList.toggle('on',x===b)); });
+function busy(btn,on,txt){ btn.disabled=on; if(txt) btn.textContent=txt; }
+$('#gCreate').onclick=async()=>{
+  const pin=$('#gPin').value.trim(), btn=$('#gCreate');
+  if(!pinOk(pin)){ $('#gErr').textContent='PIN — ровно 4 цифры'; return; }
+  busy(btn,true,'Создаю…'); $('#gErr').textContent='';
+  try{
+    for(let k=0;k<5;k++){
+      const id=genId(); CRED=await derive(id,pin); S=newState(gMode); GID=id;
+      let r; try{ r=await api('',{method:'POST',body:JSON.stringify({id,token:CRED.token,data:await encrypt(S)})}); }catch(e){ r=null; }
+      if(r && r.status===409) continue;
+      VER = r&&r.ok ? 1 : 0;
+      localStorage.setItem('mafia-cred-'+id,JSON.stringify(CRED));
+      $('#gPin').value=''; enterGame();
+      if(!r||!r.ok) { setSync('err','Сервер недоступен — игра пока только на этом устройстве'); toast('Сервер недоступен, игра сохранена локально'); }
+      else toast('Игра '+id+' создана');
+      break;
+    }
+  } finally { busy(btn,false,'Создать игру'); }
+};
+async function connect(id,pin){
+  const btn=$('#gConnect'); busy(btn,true,'Проверяю…'); $('#gErr').textContent='';
+  try{
+    const cred=await derive(id,pin);
+    let r; try{ r=await fetch(API+'/api/game/'+id,{headers:{'x-auth':cred.token}}); }catch(e){ $('#gErr').textContent='Нет связи с сервером'; return; }
+    if(r.status===404){ $('#gErr').textContent='Игра с таким кодом не найдена'; return; }
+    if(r.status===401){ const j=await r.json(); $('#gErr').textContent='Неверный PIN'+(j.left>0?` (осталось попыток: ${j.left})`:''); return; }
+    if(r.status===429){ $('#gErr').textContent='Слишком много неверных попыток. Подожди 15 минут.'; return; }
+    if(!r.ok){ $('#gErr').textContent='Ошибка сервера'; return; }
+    const j=await r.json(); CRED=cred; GID=id;
+    S=await decrypt(j.data); VER=j.v;
+    localStorage.setItem('mafia-cred-'+id,JSON.stringify(cred));
+    localStorage.setItem('mafia-state-'+id,JSON.stringify(S));
+    $('#gJPin').value=''; enterGame(); toast('Подключено к игре '+id);
+  } finally { busy(btn,false,'Подключиться'); }
+}
+$('#gConnect').onclick=()=>{
+  const id=$('#gId').value.trim().toUpperCase(), pin=$('#gJPin').value.trim();
+  if(!/^[A-Z0-9]{6}$/.test(id)){ $('#gErr').textContent='Код игры — 6 символов'; return; }
+  if(!pinOk(pin)){ $('#gErr').textContent='PIN — ровно 4 цифры'; return; }
+  connect(id,pin);
+};
+$('#gPin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#gCreate').click(); });
+$('#gJPin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#gConnect').click(); });
+$('#shareBtn').onclick=async()=>{
+  const base=location.hostname.endsWith('github.io')||location.protocol==='file:' ? 'https://mafia-host.bogdan-ladurenko.workers.dev/' : location.origin+location.pathname;
+  const link=base+'#g='+GID;
+  try{ await navigator.clipboard.writeText(link); toast('Ссылка скопирована. PIN сообщи отдельно'); }catch(e){ prompt('Ссылка на игру:',link); }
+};
+$('#exitBtn').onclick=async()=>{ stopTimer(); if(dirty){ clearTimeout(syncT); await push(); } dirty=false; history.replaceState(null,'',location.pathname); showGate(); };
+
+function boot(){
+  const m=location.hash.match(/g=([A-Z0-9]{6})/i);
+  if(!m){ showGate(); return; }
+  const id=m[1].toUpperCase();
+  const cred=localStorage.getItem('mafia-cred-'+id), st=localStorage.getItem('mafia-state-'+id);
+  if(cred && st){ CRED=JSON.parse(cred); GID=id; S=JSON.parse(st); VER=0; enterGame(); pull(); }
+  else showGate(id);
+}
+window.addEventListener('hashchange',boot);
+drawT(); boot();
 })();
 </script>
 </body>
